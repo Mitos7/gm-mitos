@@ -1,8 +1,12 @@
+const abilities={str:'Fuerza',dex:'Destreza',con:'Constitución',int:'Inteligencia',wis:'Sabiduría',cha:'Carisma'};
+const abilityKeys=['fue','des','con','int','sab','car'];
+const spellLabels=Array.from({length:10},(_,i)=>'Conjuros de nivel '+i);
 const groups = [
  ['Identidad', ['Nombre','Edad','Raza o especie','Clase','Nivel','Trasfondo','Género','Identidad de género','Orientación sexual','Signo zodiacal','Alineamiento']],
  ['Aspecto y presencia',['Aspecto físico','Vestimenta','Expresión corporal']],
  ['Personalidad',['Origen','Características','Ideales','Vínculos','Virtudes','Defectos']],
- ['Historia',['Historia del personaje','Otra información']]
+ ['Historia',['Historia del personaje','Otra información']],
+ ['Atributos',Object.values(abilities)],['Equipo y conjuros',['Equipo',...spellLabels]]
 ];
 const hints={'Vínculos':'¿Qué persona, lugar o promesa te haría cambiar de rumbo?','Virtudes':'¿Para qué acudiría a ti alguien que te conoce bien?','Origen':'¿Qué costumbre de tu hogar conservas?','Historia del personaje':'¿Qué dejaste pendiente al partir y por qué viajas con el grupo?','Expresión corporal':'¿Qué gesto te delata cuando intentas disimular?'};
 const form=document.querySelector('form');
@@ -40,7 +44,7 @@ for(const [group,labels] of groups){
  const box=document.createElement('fieldset'),legend=document.createElement('legend'),grid=document.createElement('section');
  legend.textContent=group;grid.className='fields';box.append(legend,grid);form.insertBefore(box,form.querySelector('button'));
  for(const name of labels){
-  const label=document.createElement('label'),input=document.createElement(group==='Identidad'?'input':'textarea');
+  const label=document.createElement('label'),input=document.createElement((group==='Identidad'||group==='Atributos')?'input':'textarea');
   label.textContent=name;input.name=name;input.required=name==='Nombre';
   if(hints[name]){const help=document.createElement('small');help.textContent=hints[name];label.append(help)}
   if(group==='Historia')label.className='wide';
@@ -65,6 +69,16 @@ form.addEventListener('submit',async event=>{
   for(const [name,id] of Object.entries(mapping)){
    const value=clean(values[name].trim());
    if(value){const field=fields.getTextField(id);field.setText(value.length>180?value.slice(0,150)+'… (ver anexo)':value)}
+  }
+  for(const [i,label] of Object.values(abilities).entries()){
+   const value=values[label].trim();
+   if(value){fields.getTextField('atributo_'+abilityKeys[i]).setText(clean(value));
+    if(/^\d+$/.test(value))fields.getTextField('mod_'+abilityKeys[i]).setText(String(Math.floor((Number(value)-10)/2)));}
+  }
+  if(values.Equipo.trim())fields.getTextField('equipo').setText(clean(values.Equipo).slice(0,350));
+  for(const [level,label] of spellLabels.entries()){
+   const spells=values[label].split(/\n/).map(s=>s.trim()).filter(Boolean);
+   for(let i=0;i<spells.length;i++){const field=fields.getFieldMaybe('conj_lv'+level+'_'+i);if(!field)break;field.setText(clean(spells[i]));}
   }
   fields.updateFieldAppearances(font);
   let page,y;
