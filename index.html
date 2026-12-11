@@ -45,7 +45,7 @@ a{color:inherit;text-decoration:none}button{font:inherit}a:focus-visible,button:
 .info-box p{line-height:1.6;color:#ddd}.info-box button{background:var(--blood);border:1px solid var(--gold);padding:12px 25px;color:#fff;cursor:pointer}
 @media(max-width:1080px){.nav{gap:14px}.nav a{font-size:.61rem;letter-spacing:.13em}.world-aebraeth .world-title{font-size:clamp(4rem,9vw,7rem)}}
 @media(max-width:670px){
- .portal{height:100svh;min-height:560px}.top{height:60px;padding:0 18px}.nav a:not(.join){display:none}.nav .join{font-size:.58rem;padding:8px 10px;letter-spacing:.08em}
+ .portal{height:100svh;min-height:560px}.top{height:60px;padding:0 18px}.nav a:not(.join):not(.creator-link){display:none}.nav .creator-link{font-size:.6rem;letter-spacing:.07em}.nav .join{font-size:.58rem;padding:8px 10px;letter-spacing:.08em}
  .worlds{flex-direction:column}.world{flex:1 1 50%;min-height:0;transition:none}.world:hover,.world:focus-visible{flex-grow:1}
  .world:before{inset:0}.world-aebraeth:before{background-position:50% 55%}.world-starcity:before{background-position:center 41%}
  .world-content{padding:62px 20px 23px}.world-title{margin:7px 0 7px}.world-aebraeth .world-title{font-size:clamp(3.35rem,14vw,5.7rem)}.world-starcity .world-title{font-size:clamp(3.4rem,11vw,6rem)}.world-starcity .world-title span{display:inline}
@@ -64,7 +64,7 @@ a{color:inherit;text-decoration:none}button{font:inherit}a:focus-visible,button:
     <a class="world world-starcity" href="star-city.html" aria-label="Entrar en Star City, mundo Cyberpunk RED"><div class="world-content"><p class="eyebrow">II · Cyberpunk RED · &gt;2080</p><h2 class="world-title">STAR CITY</h2><p class="world-sub">Cien millones de vidas, seis regiones y una sola autoridad. Todo tiene precio.</p><div class="world-action">Conectar <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M5 19L19 5m0 0H9m10 0v10" stroke="currentColor" stroke-width="2"/></svg></div></div></a>
   </div>
   <div class="dia" aria-hidden="true"></div>
-  <header class="top"><a href="./" class="brand" aria-label="GM Mitos, inicio"><strong>GM</strong><span>MITOS</span></a><nav class="nav" aria-label="Navegación principal"><a href="?mundo=aebraeth">Aebraeth</a><a href="star-city.html">Star City</a><a href="?pagina=atlas">Atlas y crónicas</a><a href="?pagina=campanas">Campañas</a><a class="join" href="https://mesasroleras.com/gm/mitos" target="_blank" rel="noopener noreferrer">Únete a la mesa</a></nav></header>
+  <header class="top"><a href="./" class="brand" aria-label="GM Mitos, inicio"><strong>GM</strong><span>MITOS</span></a><nav class="nav" aria-label="Navegación principal"><a href="?mundo=aebraeth">Aebraeth</a><a href="star-city.html">Star City</a><a href="?pagina=atlas">Atlas y crónicas</a><a href="?pagina=campanas">Campañas</a><a class="creator-link" href="crear-personaje.html">Crear personaje</a><a class="join" href="https://mesasroleras.com/gm/mitos" target="_blank" rel="noopener noreferrer">Únete a la mesa</a></nav></header>
   <div class="central-label">Elige tu mundo</div>
 </main>
 <div class="info" id="info" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle"><div class="info-box"><h2 id="infoTitle"></h2><p>Este mundo está en preparación. La entrada ya está lista; el interior será la siguiente etapa.</p><button type="button" id="closeInfo">Volver a elegir</button></div></div>
