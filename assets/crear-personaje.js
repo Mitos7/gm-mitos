@@ -6,6 +6,36 @@ const groups = [
 ];
 const hints={'Vínculos':'¿Qué persona, lugar o promesa te haría cambiar de rumbo?','Virtudes':'¿Para qué acudiría a ti alguien que te conoce bien?','Origen':'¿Qué costumbre de tu hogar conservas?','Historia del personaje':'¿Qué dejaste pendiente al partir y por qué viajas con el grupo?','Expresión corporal':'¿Qué gesto te delata cuando intentas disimular?'};
 const form=document.querySelector('form');
+const portraitInput = document.querySelector('#retrato');
+const preview = document.querySelector('#vista-retrato');
+const portraitNotice = document.querySelector('#aviso-retrato');
+let portraitReady = Promise.resolve();
+async function preparePortrait(file) {
+ preview.hidden = true;
+ portraitNotice.textContent = '';
+ if (!file) return;
+ try {
+  const photo = await createImageBitmap(file);
+  const overlay = new Image();
+  overlay.src = 'assets/retrato-marco.png';
+  await overlay.decode();
+  if (portraitInput.files[0] !== file) { photo.close(); return; }
+  const context = preview.getContext('2d');
+  const scale = Math.max(preview.width / photo.width, preview.height / photo.height);
+  const width = photo.width * scale, height = photo.height * scale;
+  context.fillStyle = '#f5eee0';
+  context.fillRect(0, 0, preview.width, preview.height);
+  context.drawImage(photo, (preview.width-width)/2, (preview.height-height)/2, width, height);
+  photo.close();
+  context.drawImage(overlay, 0, 0, preview.width, preview.height);
+  preview.hidden = false;
+ } catch {
+  if (portraitInput.files[0] !== file) return;
+  portraitInput.value = '';
+  portraitNotice.textContent = 'No se pudo leer la imagen. Prueba con un JPEG, PNG o WebP.';
+ }
+}
+portraitInput.addEventListener('change', () => { portraitReady = preparePortrait(portraitInput.files[0]); });
 for(const [group,labels] of groups){
  const box=document.createElement('fieldset'),legend=document.createElement('legend'),grid=document.createElement('section');
  legend.textContent=group;grid.className='fields';box.append(legend,grid);form.insertBefore(box,form.querySelector('button'));
@@ -22,8 +52,14 @@ form.addEventListener('submit',async event=>{
  event.preventDefault();const button=form.querySelector('button'),status=document.querySelector('#estado');button.disabled=true;status.textContent='Preparando el PDF…';
  try{
   const {PDFDocument,StandardFonts,rgb}=PDFLib;
-  const response=await fetch('assets/ficha-oficial.pdf');if(!response.ok)throw Error();
+  const response=await fetch('assets/ficha-oficial.pdf?v=retrato2');if(!response.ok)throw Error();
   const pdf=await PDFDocument.load(await response.arrayBuffer()),fields=pdf.getForm(),values=Object.fromEntries(new FormData(form));
+  await portraitReady;
+  if (!preview.hidden) {
+   const portrait = await pdf.embedJpg(preview.toDataURL('image/jpeg', 0.94));
+   const page = pdf.getPages()[0];
+   page.drawImage(portrait, {x:220, y:page.getHeight()-555, width:354, height:402});
+  }
   const font=await pdf.embedFont(StandardFonts.Helvetica),bold=await pdf.embedFont(StandardFonts.HelveticaBold);
   const clean=value=>Array.from(value.normalize('NFC')).map(c=>{if(c==='\n')return c;try{font.encodeText(c);return c}catch{return '?'}}).join('');
   for(const [name,id] of Object.entries(mapping)){
