@@ -12,6 +12,12 @@ function plain(value) {
  return template.content.textContent.trim();
 }
 function foundry(actor) {
+ const saved = actor?.flags?.world?.gmMitos;
+ if (actor?.type === 'character' && saved?.version === 1 && saved.fields && typeof saved.fields === 'object') {
+  const values = {};
+  for (const key of allFields) if (typeof saved.fields[key] === 'string') values[key]=saved.fields[key];
+  if (Object.keys(values).length) return values;
+ }
  const system = actor?.system ?? actor?.data?.data ?? actor?.data;
  if (actor?.type !== 'character' || !system?.abilities) throw Error('Selecciona el JSON de un actor de tipo personaje de D&D 5e.');
  const items = Array.isArray(actor.items) ? actor.items : [];
@@ -47,20 +53,37 @@ importFile.addEventListener('change',async()=>{
  if(!file)return;
  try {
   if(file.size>12000000)throw Error('El archivo supera los 12 MB.');
-  let data;
-  if(/\.json$/i.test(file.name))data=foundry(JSON.parse((await file.text()).replace(/^\uFEFF/,'')));
+  let data, portrait=null;
+  if(/\.json$/i.test(file.name)){
+   const actor=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
+   data=foundry(actor);
+   const img=actor?.flags?.world?.gmMitos?.portrait;
+   if(typeof img==='string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(img)) portrait=img;
+  }
   else if(/\.docx$/i.test(file.name))data=await word(file);
   else throw Error('Selecciona un archivo .json o .docx.');
   if(!Object.keys(data).length)throw Error('La plantilla está vacía.');
   if(importFile.files[0]!==file)return;
-  pending=data;report.textContent='Campos encontrados: '+Object.keys(data).join(', ')+'. Al aplicarlos, el formulario se sustituirá por este personaje.';
+  pending={data,portrait};report.textContent=(data.Nombre || 'Ficha sin nombre')+' · '+Object.values(data).filter(Boolean).length+' campos con datos'+(portrait?' y retrato':'')+'. Al aplicar la importación se sustituirá el formulario actual.';
   applyImport.hidden=false;
  }catch(error){if(importFile.files[0]===file)report.textContent=error instanceof SyntaxError?'El archivo JSON no es válido.':error.message;}
 });
 applyImport.addEventListener('click',()=>{
  if(!pending)return;
- for(const label of known)form.elements.namedItem(label).value=pending[label]||'';
- portraitInput.value='';portraitInput.dispatchEvent(new Event('change'));
+ for(const label of allFields) {
+  const input=form.elements.namedItem(label);
+  if(input.type==='checkbox')input.checked=pending.data[label]==='1';
+  else input.value=pending.data[label]||'';
+ }
+ portraitInput.value='';
+ if (pending.portrait) {
+  const binary=atob(pending.portrait.split(',')[1]);
+  const file=new File([Uint8Array.from(binary,c=>c.charCodeAt(0))],'retrato.jpg',{type:'image/jpeg'});
+  const dt=new DataTransfer();
+  dt.items.add(file);
+  portraitInput.files=dt.files;
+ }
+ portraitInput.dispatchEvent(new Event('change'));
  report.textContent='Personaje importado. Revisa los campos y completa los que estén vacíos.';
  pending=null;applyImport.hidden=true;importFile.value='';form.elements.namedItem('Nombre').focus();
 });

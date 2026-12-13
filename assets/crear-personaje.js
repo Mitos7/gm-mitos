@@ -13,9 +13,11 @@ const form=document.querySelector('form');
 const portraitInput = document.querySelector('#retrato');
 const preview = document.querySelector('#vista-retrato');
 const portraitNotice = document.querySelector('#aviso-retrato');
+let portraitData = null;
 let portraitReady = Promise.resolve();
 async function preparePortrait(file) {
  preview.hidden = true;
+ portraitData = null;
  portraitNotice.textContent = '';
  if (!file) return;
  try {
@@ -31,6 +33,7 @@ async function preparePortrait(file) {
   context.fillRect(0, 0, preview.width, preview.height);
   context.drawImage(photo, (preview.width-width)/2, (preview.height-height)/2, width, height);
   photo.close();
+  portraitData = preview.toDataURL('image/jpeg', 0.9);
   context.drawImage(overlay, 0, 0, preview.width, preview.height);
   preview.hidden = false;
  } catch {
@@ -42,7 +45,7 @@ async function preparePortrait(file) {
 portraitInput.addEventListener('change', () => { portraitReady = preparePortrait(portraitInput.files[0]); });
 for(const [group,labels] of groups){
  const box=document.createElement('fieldset'),legend=document.createElement('legend'),grid=document.createElement('section');
- legend.textContent=group;grid.className='fields';box.append(legend,grid);form.insertBefore(box,form.querySelector('button'));
+ legend.textContent=group;grid.className='fields';box.append(legend,grid);form.insertBefore(box,document.getElementById('descargas'));
  for(const name of labels){
   const label=document.createElement('label'),input=document.createElement((group==='Identidad'||group==='Atributos')?'input':'textarea');
   label.textContent=name;input.name=name;input.required=name==='Nombre';
@@ -53,7 +56,7 @@ for(const [group,labels] of groups){
 }
 const mapping={'Nombre':'nombre','Clase':'clase','Nivel':'nivel','Raza o especie':'especie','Características':'personalidad','Ideales':'ideales','Vínculos':'vinculos','Defectos':'defectos','Historia del personaje':'historia'};
 form.addEventListener('submit',async event=>{
- event.preventDefault();const button=form.querySelector('button'),status=document.querySelector('#estado');button.disabled=true;status.textContent='Preparando el PDF…';
+ event.preventDefault();const button=document.getElementById('descargar-pdf'),status=document.querySelector('#estado');button.disabled=true;status.textContent='Preparando el PDF…';
  try{
   const {PDFDocument,StandardFonts,rgb}=PDFLib;
   const response=await fetch('assets/ficha-oficial.pdf?v=retrato2');if(!response.ok)throw Error();
@@ -68,7 +71,7 @@ form.addEventListener('submit',async event=>{
   const clean=value=>Array.from(value.normalize('NFC')).map(c=>{if(c==='\n')return c;try{font.encodeText(c);return c}catch{return '?'}}).join('');
   for(const [name,id] of Object.entries(mapping)){
    const value=clean(values[name].trim());
-   if(value){const field=fields.getTextField(id);field.setText(value.length>180?value.slice(0,150)+'… (ver anexo)':value)}
+   if(value){const field=fields.getTextField(id);field.setText(value.length>(id==='historia'?1300:180)?value.slice(0,150)+'… (ver anexo)':value)}
   }
   for(const [i,label] of Object.values(abilities).entries()){
    const value=values[label].trim();
@@ -76,15 +79,23 @@ form.addEventListener('submit',async event=>{
     if(/^\d+$/.test(value))fields.getTextField('mod_'+abilityKeys[i]).setText(String(Math.floor((Number(value)-10)/2)));}
   }
   if(values.Equipo.trim())fields.getTextField('equipo').setText(clean(values.Equipo).slice(0,350));
+  const knownSpells=spellLabels.slice(1).flatMap(name=>values[name].split('\n')).filter(s=>s.trim()).length;
+  const prepared=values['Conjuros preparados']?.trim()||'';
+  const allPrepared=/^\d+(?:\s*\+\s*\d+)?(?:\s+fijos)?$/i.test(prepared)
+   && prepared.match(/\d+/g).reduce((a,b)=>a+Number(b),0)===knownSpells;
   for(const [level,label] of spellLabels.entries()){
    const spells=values[label].split(/\n/).map(s=>s.trim()).filter(Boolean);
-   for(let i=0;i<spells.length;i++){const field=fields.getFieldMaybe('conj_lv'+level+'_'+i);if(!field)break;field.setText(clean(spells[i]));}
+   for(let i=0;i<spells.length;i++){const field=fields.getFieldMaybe('conj_lv'+level+'_'+i);if(!field)break;field.setText(clean(spells[i]));
+    if(level>0&&allPrepared)fields.getFieldMaybe('conj_lv'+level+'_pre_'+i)?.check();}
   }
+  fillGamePdf(fields,values,clean);
   fields.updateFieldAppearances(font);
   let page,y;
-  function sheet(){page=pdf.addPage([595,842]);page.drawRectangle({x:0,y:0,width:595,height:842,color:rgb(.98,.96,.91)});page.drawText('GM MITOS   /   AEBRAETH',{x:45,y:793,size:15,font:bold,color:rgb(.42,.14,.19)});y=754}
+  function sheet(){page=pdf.addPage([595,842]);page.drawRectangle({x:0,y:0,width:595,height:842,color:rgb(.98,.96,.91)});page.drawText('GM MITOS   /   FICHA DE PERSONAJE',{x:45,y:793,size:15,font:bold,color:rgb(.42,.14,.19)});y=754}
   function line(text,type,size){if(!page||y<55)sheet();page.drawText(text,{x:45,y,font:type,size});y-=size+5}
-  for(const [group,labels] of groups){
+  const appendix=[...groups];
+  if(values.Familiar?.trim())appendix.push(['Compañero',['Familiar']]);
+  for(const [group,labels] of appendix){
    if(!labels.some(name=>values[name].trim()))continue;
    if(!page||y<130)sheet();line(group,bold,17);
    for(const name of labels){
